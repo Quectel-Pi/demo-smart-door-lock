@@ -71,7 +71,7 @@
 ```bash
 sudo apt update
 git clone https://github.com/Quectel-Pi/demo-smart-door-lock
-cd smart-door-lock
+cd demo-smart-door-lock
 bash install.sh
 ```
 
@@ -131,6 +131,24 @@ SG90 的信号线接 M2 **物理 Pin33**；舵机电源线接独立稳压 5V 电
 并将电源负极与 M2 共地。Pin33 只接控制信号，不可用 GPIO 或 3.3V 为舵机供电。
 首次启动前先不要连接舵机摇臂或门锁机械负载；启动会立即驱动舵机到回锁角度（默认 0°），
 应先确认角度不会碰到限位或造成损坏。
+
+### 硬件接线表
+
+| 部件 | 引脚或线色 | 连接位置 | 说明 |
+| --- | --- | --- | --- |
+| AS608 指纹识别模块 | 1 脚，红线 VCC | USB 转 TTL 模块 3.3V | **不可接 5V** |
+| AS608 指纹识别模块 | 2 脚，黄线 TX | USB 转 TTL 模块 RX | 串口收发交叉连接 |
+| AS608 指纹识别模块 | 3 脚，白线 RX | USB 转 TTL 模块 TX | 串口收发交叉连接 |
+| AS608 指纹识别模块 | 4 脚，黑线 GND | USB 转 TTL 模块 GND | 与 M2 共地 |
+| AS608 指纹识别模块 | 5 脚，蓝线 TOUCH 输出 | 暂不连接 | - |
+| AS608 指纹识别模块 | 6 脚，绿线 TOUCH 供电 | 暂不连接 | - |
+| AS608 指纹识别模块 | 7、8 脚，USB 信号线 | 暂不连接 | 使用 UART 通信时不接这两根线 |
+| USB 转 TTL 模块 | USB 插头 | M2 的 **USB Host** 接口 | 模块的 3.3V 输出为 AS608 供电 |
+| SG90 舵机 | 橙色或黄色信号线 | M2 Pin 33（PWM） | Pin 33 只输出控制信号 |
+| SG90 舵机 | 红线 | 可调降压稳压模块 5V | 不从 M2 GPIO 或 3.3V 引脚取电 |
+| SG90 舵机 | 棕色或黑色地线 | 可调降压稳压模块 GND | - |
+| 可调降压稳压模块 | GND | M2 的 GND | 与 M2 共地 |
+| 电池组 | 电池正、负极 | 可调降压稳压模块输入端 | 接电池与模块时核对极性 |
 
 在桌面终端中运行：
 
@@ -209,7 +227,7 @@ sudo systemctl status visiond audiood lockd fingerprintd
 ## 常见问题与排查
 
 - **`main.py` 启动后很快退出（Vision backend not ready）**：`VISION_SOURCE=auto` 只识别 USB 摄像头，没接或没识别到就打不开相机、启动器超时退出。暂无摄像头可先设 `VISION_SOURCE=test` 用合成画面跑通。
-- **没有显示器 / 用 SSH 或 adb 部署**：桌面启动器依赖 UI 存活，无 DISPLAY 会连带停掉服务。改用 `.venv/bin/python main.py --backend-only` 后在浏览器打开 `http://<板子IP>:8083/stream`，或装成 systemd 服务（第 7 节）。
+- **没有显示器 / 用 SSH 或 adb 部署**：桌面启动器依赖 UI 存活，无 DISPLAY 会连带停掉服务。改用 `.venv/bin/python main.py --backend-only` 后在浏览器打开 `http://<板子IP>:8083/stream`，或装成 systemd 服务（第 6 节）。
 - **视觉 `/health` 显示 `paused:true`、`ring:0`**：默认无界面时会暂停并释放相机，属正常；需持续检测设 `VISION_PAUSE_WITHOUT_UI=0` 并重启视觉服务。
 - **指纹 `/health` 显示 `connected:false` 或串口无权限**：接好 AS608 并确认运行用户在 `dialout` 组（加入后需重新登录）；必要时设 `FINGERPRINT_SERIAL`。
 - **舵机不动、`driver.error` 报 PWM 权限**：运行 `sudo bash deploy/install_pwm_access.sh "$(id -un)"` 授权 Pin33 后重启锁服务；没有舵机可用 `LOCK_DRIVER=mock` 调试。
